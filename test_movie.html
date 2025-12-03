@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@电影功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .test-section {
+            margin-bottom: 30px;
+        }
+        .test-section h2 {
+            color: #555;
+            margin-bottom: 10px;
+        }
+        .test-section p {
+            color: #666;
+            margin-bottom: 15px;
+        }
+        .test-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .test-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .test-button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            min-height: 50px;
+        }
+        .iframe-preview {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>@电影功能测试</h1>
+        
+        <div class="test-section">
+            <h2>功能说明</h2>
+            <p>发送格式：<code>@电影 [url]</code>，例如：<code>@电影 https://example.com/movie.mp4</code></p>
+            <p>系统会通过解析服务器 <code>https://jx.m3u8.tv/jiexi/?url=</code> 处理URL，并在聊天界面显示400*400的iframe视频播放器。</p>
+        </div>
+        
+        <div class="test-section">
+            <h2>测试URL格式</h2>
+            <input type="text" class="test-input" id="testUrl" placeholder="输入测试URL，例如：https://www.example.com/movie.mp4">
+            <button class="test-button" onclick="testUrlFormat()">测试URL格式</button>
+            <div class="result" id="urlResult"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>iframe预览</h2>
+            <button class="test-button" onclick="previewIframe()">生成iframe预览</button>
+            <div class="iframe-preview" id="iframePreview">
+                <h3>生成的iframe：</h3>
+                <div id="iframeContainer"></div>
+                <h3>HTML代码：</h3>
+                <pre id="iframeCode"></pre>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>使用方法</h2>
+            <ol>
+                <li>打开聊天页面：<a href="http://127.0.0.1:34567/login" target="_blank">http://127.0.0.1:34567/login</a></li>
+                <li>登录后，在聊天输入框中发送：<code>@电影 [视频URL]</code></li>
+                <li>系统会自动处理URL并在聊天界面显示视频播放器</li>
+            </ol>
+        </div>
+        
+        <div class="test-section">
+            <h2>注意事项</h2>
+            <ul>
+                <li>请确保提供的URL以 <code>http://</code> 或 <code>https://</code> 开头</li>
+                <li>解析服务器可能无法处理所有视频网站的链接</li>
+                <li>iframe大小固定为400*400像素</li>
+                <li>如果遇到问题，请检查网络连接和URL格式</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function testUrlFormat() {
+            const url = document.getElementById('testUrl').value;
+            const resultDiv = document.getElementById('urlResult');
+            
+            if (!url) {
+                resultDiv.innerHTML = '<span style="color: red;">请输入URL</span>';
+                return;
+            }
+            
+            if (url.startsWith('http://') || url.startsWith('https://')) {
+                resultDiv.innerHTML = '<span style="color: green;">URL格式正确！</span>';
+            } else {
+                resultDiv.innerHTML = '<span style="color: red;">URL格式不正确，请以http://或https://开头</span>';
+            }
+        }
+        
+        function previewIframe() {
+            const url = document.getElementById('testUrl').value;
+            const previewDiv = document.getElementById('iframePreview');
+            const containerDiv = document.getElementById('iframeContainer');
+            const codeDiv = document.getElementById('iframeCode');
+            
+            if (!url || !(url.startsWith('http://') || url.startsWith('https://'))) {
+                alert('请输入有效的URL');
+                return;
+            }
+            
+            const jxServer = 'https://jx.m3u8.tv/jiexi/?url=';
+            const iframeUrl = jxServer + url;
+            
+            // 创建iframe
+            const iframe = document.createElement('iframe');
+            iframe.src = iframeUrl;
+            iframe.width = 400;
+            iframe.height = 400;
+            iframe.frameBorder = 0;
+            iframe.allowFullscreen = true;
+            iframe.style.borderRadius = '8px';
+            
+            // 清空容器并添加iframe
+            containerDiv.innerHTML = '';
+            containerDiv.appendChild(iframe);
+            
+            // 显示HTML代码
+            const htmlCode = `<iframe src="${iframeUrl}" width="400" height="400" frameborder="0" allowfullscreen style="border-radius: 8px;"></iframe>`;
+            codeDiv.textContent = htmlCode;
+            
+            // 显示预览
+            previewDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

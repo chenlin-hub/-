@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSE测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        #output {
+            border: 1px solid #ccc;
+            padding: 10px;
+            min-height: 200px;
+            margin-top: 20px;
+        }
+        button {
+            margin: 5px;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>SSE测试页面</h1>
+    <button onclick="testSSE('@成小理 你好')">测试@成小理</button>
+    <button onclick="testSSE('@小成 你好')">测试@小成</button>
+    <div id="output"></div>
+
+    <script>
+        function testSSE(message) {
+            const output = document.getElementById('output');
+            output.innerHTML += `<p>发送: ${message}</p>`;
+            
+            // 建立SSE连接
+            const sseUrl = `/sse/ai_chat?message=${encodeURIComponent(message)}&assistant=${message.startsWith('@成小理') ? '@成小理' : '@小成'}`;
+            const eventSource = new EventSource(sseUrl);
+            
+            output.innerHTML += '<p>已建立SSE连接...</p>';
+            
+            // 处理SSE消息
+            eventSource.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    output.innerHTML += `<p>接收: ${data.message} (状态: ${data.is_streaming ? '流式' : '完成'})</p>`;
+                    
+                    // 如果消息完成，关闭SSE连接
+                    if (!data.is_streaming) {
+                        eventSource.close();
+                        output.innerHTML += '<p>SSE连接已关闭</p>';
+                    }
+                } catch (error) {
+                    output.innerHTML += `<p>错误: ${error.message}</p>`;
+                    eventSource.close();
+                }
+            };
+            
+            // 处理SSE错误
+            eventSource.onerror = (error) => {
+                output.innerHTML += '<p>SSE连接错误</p>';
+                eventSource.close();
+            };
+        }
+    </script>
+</body>
+</html>

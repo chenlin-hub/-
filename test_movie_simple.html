@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@电影功能测试</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        #messages {
+            border: 1px solid #ddd;
+            padding: 10px;
+            height: 400px;
+            overflow-y: scroll;
+            margin-bottom: 20px;
+        }
+        .message {
+            margin-bottom: 10px;
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .message.user {
+            text-align: right;
+            color: blue;
+        }
+        .message.bot {
+            text-align: left;
+            color: green;
+        }
+        #input {
+            width: 70%;
+            padding: 10px;
+        }
+        #send {
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>@电影功能测试</h1>
+        <div id="messages"></div>
+        <input type="text" id="input" placeholder="发送消息..." value="@电影 https://www.example.com/movie.mp4">
+        <button id="send">发送</button>
+    </div>
+
+    <script>
+        // 连接到Socket.IO服务器
+        const socket = io('http://127.0.0.1:34567');
+        
+        // 登录
+        socket.emit('login', {
+            username: 'test_user',
+            room: 'general'
+        });
+        
+        // 发送消息
+        document.getElementById('send').addEventListener('click', () => {
+            const message = document.getElementById('input').value;
+            if (message) {
+                addMessage(message, 'user');
+                socket.emit('message', {
+                    message: message,
+                    type: 'text'
+                });
+                document.getElementById('input').value = '';
+            }
+        });
+        
+        // 处理回车键
+        document.getElementById('input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('send').click();
+            }
+        });
+        
+        // 接收消息
+        socket.on('message', (data) => {
+            console.log('接收到消息:', data);
+            if (data.type === 'movie') {
+                // 显示电影iframe
+                const iframe = document.createElement('iframe');
+                iframe.src = data.message;
+                iframe.width = 400;
+                iframe.height = 400;
+                iframe.frameBorder = 0;
+                iframe.allowFullscreen = true;
+                iframe.style.borderRadius = '8px';
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message bot';
+                messageDiv.innerHTML = `<strong>${data.username}</strong> (${data.timestamp}):`;
+                messageDiv.appendChild(iframe);
+                document.getElementById('messages').appendChild(messageDiv);
+            } else {
+                // 显示普通消息
+                const content = data.response || data.message;
+                addMessage(content, 'bot', data.username, data.timestamp);
+            }
+        });
+        
+        // 添加消息到页面
+        function addMessage(message, type, username = '', timestamp = '') {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            if (username && timestamp) {
+                messageDiv.innerHTML = `<strong>${username}</strong> (${timestamp}): ${message}`;
+            } else {
+                messageDiv.textContent = message;
+            }
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+    </script>
+</body>
+</html>
